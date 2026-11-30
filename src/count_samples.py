@@ -11,7 +11,7 @@ training):
 The images are not read. The script builds the same datasets used in training
 (same classes, splits, seed and label maps of step_pretrain.py and
 step_downstream.py) and only counts their samples. It saves
-log/sample_counts.csv (long format, one row per stage, dataset, LUAC
+log/sample_counts.csv (long format, one row per stage, dataset, IAL-SP
 sub-collection, split, original label and class) and prints the summary tables.
 Send the CSV and the printed output back for the article.
 """
@@ -40,7 +40,7 @@ NAMES = {
     'HiCervixDataset': 'HiCervix',
     'MendeleyLBCDataset': 'Mendeley LBC',
     'BTMDataset': 'BMT',
-    'PapicitoDataset': 'LUAC',
+    'PapicitoDataset': 'IAL-SP',
 }
 LABEL_MAPS = {'bethesda': BETHESDA_LABEL_MAPS, 'morphological': MORPHOLOGICAL_LABEL_MAPS}
 EXCLUDED = 'EXCLUDED'
@@ -57,7 +57,7 @@ def _rows(dataset, stage, split, label_map=None):
     """One row per sample of a raw dataset (before label remapping)."""
     name = NAMES[type(dataset).__name__]
     for path, raw_label in dataset.samples:
-        subcollection = Path(path).relative_to(dataset.path).parts[0] if name == 'LUAC' else ''
+        subcollection = Path(path).relative_to(dataset.path).parts[0] if name == 'IAL-SP' else ''
         if label_map is None:
             label = ''
         else:
@@ -92,8 +92,8 @@ def collect(data_root, configs):
             .groupby(columns, dropna=False).size().rename('n').reset_index())
 
 
-def luac_ignored_folders(data_root, configs):
-    """Images in the LUAC folders skipped by the loader (copies of the other classes)."""
+def ial_sp_ignored_folders(data_root, configs):
+    """Images in the IAL-SP folders skipped by the loader (copies of the other classes)."""
     outras = data_root / configs['PATH_PAPICITO'] / 'Outras' / 'imagens'
     rows = []
     for folder in sorted(p for p in outras.iterdir() if p.is_dir()):
@@ -150,11 +150,11 @@ def report(counts, ignored):
     else:
         print(_pivot(excluded, ['stage', 'dataset', 'original_label'], 'split'))
 
-    section('5. LUAC: images per sub-collection and original label (all splits)')
-    luac = counts[(counts['stage'] == 'morphological') & (counts['dataset'] == 'LUAC')]
-    print(_pivot(luac, ['subcollection', 'original_label'], 'split'))
+    section('5. IAL-SP: images per sub-collection and original label (all splits)')
+    ial_sp = counts[(counts['stage'] == 'morphological') & (counts['dataset'] == 'IAL-SP')]
+    print(_pivot(ial_sp, ['subcollection', 'original_label'], 'split'))
 
-    section('6. LUAC folders with copies of the other classes, not used')
+    section('6. IAL-SP folders with copies of the other classes, not used')
     print(ignored.to_string(index=False) if not ignored.empty else 'none found')
 
 
@@ -165,7 +165,7 @@ def main():
     log_root.mkdir(parents=True, exist_ok=True)
 
     counts = collect(data_root, configs)
-    ignored = luac_ignored_folders(data_root, configs)
+    ignored = ial_sp_ignored_folders(data_root, configs)
     output = log_root / 'sample_counts.csv'
     counts.to_csv(output, index=False)
     report(counts, ignored)
